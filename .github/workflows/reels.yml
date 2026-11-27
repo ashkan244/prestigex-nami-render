@@ -1,0 +1,44 @@
+name: PrestigeX Nami interview reels
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch source from draft
+        run: |
+          mkdir -p public
+          asset_id=$(gh api "repos/${GITHUB_REPOSITORY}/releases" --paginate --jq '.[] | select(.draft and .tag_name == "source-nami-interview") | .assets[] | select(.name == "videoplayback.mp4") | .id')
+          test -n "$asset_id"
+          gh api "repos/${GITHUB_REPOSITORY}/releases/assets/${asset_id}" -H 'Accept: application/octet-stream' > public/source.mp4
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name public/source.mp4
+      - name: Install Remotion
+        run: npm install --no-audit --no-fund
+      - name: Render MP4 and review frames
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          npx remotion bundle index.jsx --out-dir build
+          while read -r id; do
+            npx remotion render build "$id" "out/$id.mp4" --codec=h264 --crf=20 --concurrency=2
+            npx remotion still build "$id" "out/$id.jpg" --frame=400 --scale=0.4
+            ffprobe -v error -show_entries stream=codec_type,codec_name,width,height:format=duration -of compact "out/$id.mp4"
+          done < <(jq -r '.[].id' clips.json)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nami-sanati-reel-previews
+          path: out/
+          if-no-files-found: error
+          retention-days: 3
