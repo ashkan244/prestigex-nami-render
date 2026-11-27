@@ -1,0 +1,35 @@
+name: Persian transcript for the Nami interview
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  transcribe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch and verify the interview
+        run: bash fetch-draft-source.sh /tmp/videoplayback.mp4
+      - name: Install the transcription tools
+        run: python -m pip install faster-whisper==1.2.1
+      - name: Transcribe in Persian
+        env:
+          HF_HUB_DISABLE_XET: "1"
+        run: |
+          set -euo pipefail
+          python -c "from huggingface_hub import snapshot_download; snapshot_download('mobiuslabsgmbh/faster-whisper-large-v3-turbo', local_dir='/tmp/whisper-turbo', allow_patterns=['config.json','model.bin','tokenizer.json','vocabulary.*'])"
+          python -u transcribe.py --source /tmp/videoplayback.mp4 --model /tmp/whisper-turbo --out /tmp/nami-transcript --threads 4
+      - name: Store the transcript with the draft input
+        run: |
+          set -euo pipefail
+          test "$(gh release view source-nami-interview --json isDraft --jq .isDraft)" = true
+          gh release upload source-nami-interview /tmp/nami-transcript/transcript.json /tmp/nami-transcript/transcript.raw.fa.md --clobber

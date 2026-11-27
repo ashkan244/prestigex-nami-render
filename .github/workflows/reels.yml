@@ -27,13 +27,7 @@ jobs:
         if: inputs.source == 'draft'
         run: |
           set -euo pipefail
-          mkdir -p public
-          gh api "repos/${GITHUB_REPOSITORY}/releases" --paginate --jq '.[] | select(.draft and .tag_name == "source-nami-interview") | .assets[] | select(.state == "uploaded" and (.name | test("^source-[0-9]{3}\\.part$"))) | [.name, (.id | tostring)] | @tsv' | sort > /tmp/nami-source-parts
-          test "$(wc -l < /tmp/nami-source-parts)" -eq 42
-          while read -r name asset_id; do
-            gh api "repos/${GITHUB_REPOSITORY}/releases/assets/${asset_id}" -H 'Accept: application/octet-stream' >> public/source.mp4
-          done < /tmp/nami-source-parts
-          echo '6d6a017192e2b49b9795dcf68f73b945ba6cbd41a97d24890ad98de41cff6cab  public/source.mp4' | sha256sum --check
+          bash fetch-draft-source.sh public/source.mp4
           ffprobe -v error -select_streams a:0 -show_entries stream=codec_name public/source.mp4
       - name: Fetch the published episode
         if: inputs.source == 'public'
