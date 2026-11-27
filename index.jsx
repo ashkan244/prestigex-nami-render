@@ -14,8 +14,10 @@ const fps = 25;
 const width = 1080;
 const height = 1920;
 
-function Reel({start, title}) {
+function Reel({start, title, captions = []}) {
   const frame = useCurrentFrame();
+  const time = start + frame / fps;
+  const caption = captions.find(({start: from, end: to}) => from <= time && time < to);
   const rise = interpolate(frame, [0, 12], [18, 0], {extrapolateRight: "clamp"});
   const opacity = interpolate(frame, [0, 12], [0.5, 1], {extrapolateRight: "clamp"});
   return (
@@ -46,12 +48,27 @@ function Reel({start, title}) {
         <OffthreadVideo
           src={staticFile("source.mp4")}
           trimBefore={Math.round(start * fps)}
-          style={{width: "100%", height: "100%", objectFit: "cover", objectPosition: "center"}}
+          style={{width: "100%", height: "100%", objectFit: "cover", objectPosition: captions.length ? "78% center" : "center"}}
         />
       </div>
-      <div dir="rtl" style={{position: "absolute", top: 1350, right: 76, textAlign: "right"}}>
+      {captions.length > 0 && (
+        <div dir="rtl" style={{
+          position: "absolute",
+          top: 1340,
+          left: 85,
+          right: 85,
+          fontSize: 56,
+          fontWeight: 800,
+          lineHeight: 1.4,
+          textAlign: "center",
+          whiteSpace: "pre-line",
+        }}>
+          {caption?.text}
+        </div>
+      )}
+      <div dir="rtl" style={{position: "absolute", top: captions.length ? 1550 : 1350, right: 76, textAlign: "right"}}>
         <div style={{height: 5, width: 92, backgroundColor: "#e8262d", marginBottom: 26}} />
-        <div style={{fontSize: 53, fontWeight: 900}}>تاب‌آوری</div>
+        {captions.length === 0 && <div style={{fontSize: 53, fontWeight: 900}}>تاب‌آوری</div>}
         <div style={{marginTop: 12, color: "#a3aabb", fontSize: 30}}>منبع گفت‌وگو · پادکست اثر پروانه‌ای، قسمت ۷۱</div>
       </div>
       <div style={{position: "absolute", left: 76, bottom: 240, fontSize: 31, letterSpacing: 2}}>
