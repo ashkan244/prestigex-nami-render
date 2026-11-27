@@ -26,7 +26,7 @@ jobs:
           HF_HUB_DISABLE_XET: "1"
         run: |
           set -euo pipefail
-          python -c "from huggingface_hub import snapshot_download; snapshot_download('mobiuslabsgmbh/faster-whisper-large-v3-turbo', local_dir='/tmp/whisper-turbo', allow_patterns=['config.json','model.bin','tokenizer.json','vocabulary.*'])"
+          python -c "from huggingface_hub import snapshot_download; snapshot_download('mobiuslabsgmbh/faster-whisper-large-v3-turbo', local_dir='/tmp/whisper-turbo', allow_patterns=['config.json','preprocessor_config.json','model.bin','tokenizer.json','vocabulary.*'])"
           python -u transcribe.py --source /tmp/videoplayback.mp4 --model /tmp/whisper-turbo --out /tmp/nami-transcript --threads 4
       - name: Store the transcript with the draft input
         run: |
