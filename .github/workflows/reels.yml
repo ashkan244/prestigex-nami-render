@@ -8,6 +8,11 @@ on:
         type: choice
         options: [draft, public]
         default: draft
+      batch:
+        description: Reel selection
+        type: choice
+        options: [original, volume-2]
+        default: original
 
 permissions:
   contents: write
@@ -45,15 +50,19 @@ jobs:
       - name: Install Remotion
         run: npm install --no-audit --no-fund
       - name: Render MP4 and review frames
+        env:
+          BATCH: ${{ inputs.batch }}
         run: |
           set -euo pipefail
+          selection=clips.json
+          if [ "$BATCH" = volume-2 ]; then selection=clips-volume-2.json; fi
           mkdir -p out
           npx remotion bundle index.jsx --out-dir build
           while read -r id; do
             npx remotion render build "$id" "out/$id.mp4" --codec=h264 --crf=20 --concurrency=2
             npx remotion still build "$id" "out/$id.jpg" --frame=400 --scale=0.4 --image-format=jpeg
             ffprobe -v error -show_entries stream=codec_type,codec_name,width,height:format=duration -of compact "out/$id.mp4"
-          done < <(jq -r '.[].id' clips.json)
+          done < <(jq -r '.[].id' "$selection")
       - uses: actions/upload-artifact@v4
         with:
           name: nami-sanati-reels

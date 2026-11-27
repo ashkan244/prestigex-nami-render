@@ -9,6 +9,7 @@ import {
   useCurrentFrame,
 } from "remotion";
 import clips from "./clips.json";
+import volume2 from "./clips-volume-2.json";
 
 const fps = 25;
 const width = 1080;
@@ -79,11 +80,11 @@ function Reel({start, title, captions = []}) {
 }
 
 function Root() {
-  return clips.map((clip) => (
+  return [...clips, ...volume2].map((clip) => (
     <Composition
       key={clip.id}
       id={clip.id}
-      component={Reel}
+      component={clip.category ? ReelCloseUp : Reel}
       durationInFrames={Math.round((clip.end - clip.start) * fps)}
       fps={fps}
       width={width}
@@ -91,6 +92,50 @@ function Root() {
       defaultProps={clip}
     />
   ));
+}
+
+function ReelCloseUp({start, title, category, captions}) {
+  const frame = useCurrentFrame();
+  const t = start + frame / fps;
+  const cue = captions.find(({start: from, end: to}) => from <= t && t < to);
+  const intro = interpolate(frame, [0, 10], [0, 1], {extrapolateRight: "clamp"});
+  return (
+    <AbsoluteFill style={{background: "#0a0d14", color: "#f6f3ee", fontFamily: "Vazirmatn, sans-serif"}}>
+      <style>{`@font-face { font-family: Vazirmatn; src: url(${staticFile("Vazirmatn-Variable.woff2")}); font-weight: 100 900; }`}</style>
+      <div style={{position: "absolute", inset: "330px 0 320px", overflow: "hidden", background: "#17121a"}}>
+        <OffthreadVideo
+          src={staticFile("source.mp4")}
+          trimBefore={Math.round(start * fps)}
+          style={{width: "100%", height: "100%", objectFit: "cover", objectPosition: "80% center"}}
+        />
+        <AbsoluteFill style={{background: "linear-gradient(0deg, #0a0d14 0%, rgba(10,13,20,.96) 13%, rgba(10,13,20,.55) 28%, transparent 47%, transparent 84%, #0a0d14 100%)"}} />
+      </div>
+      <div style={{position: "absolute", top: 146, left: 64, right: 84, display: "flex", alignItems: "center", justifyContent: "space-between"}}>
+        <div style={{fontSize: 46, fontWeight: 900, letterSpacing: -1.6}}>Prestige<span style={{color: "#e8262d"}}>X</span></div>
+        <div dir="rtl" style={{fontSize: 29, fontWeight: 700, color: "#ffc483"}}>نامی صنعتی · سخنران اول</div>
+      </div>
+      <div dir="rtl" style={{position: "absolute", top: 220, right: 84, left: 64, opacity: intro}}>
+        <div style={{borderRight: "5px solid #e8262d", paddingRight: 19, color: "#ffc483", fontSize: 30, fontWeight: 800}}>{category}</div>
+        <div style={{fontSize: 64, fontWeight: 900, lineHeight: 1.3, marginTop: 12}}>{title}</div>
+      </div>
+      <div dir="rtl" style={{
+        position: "absolute",
+        top: 1355,
+        right: 125,
+        left: 85,
+        fontSize: 60,
+        fontWeight: 850,
+        lineHeight: 1.34,
+        whiteSpace: "pre-line",
+        textAlign: "center",
+        textShadow: "0 2px 17px #000",
+      }}>{cue?.text}</div>
+      <div dir="rtl" style={{position: "absolute", top: 1602, right: 105, left: 60, color: "#b2b7c3", fontSize: 26}}>
+        گفت‌وگو از پادکست اثر پروانه‌ای · قسمت ۷۱
+      </div>
+      <div style={{position: "absolute", top: 1644, left: 60, color: "#ffc483", fontSize: 26, letterSpacing: 1}}>prestigex.ir</div>
+    </AbsoluteFill>
+  );
 }
 
 registerRoot(Root);
