@@ -47,6 +47,7 @@ parser.add_argument("--out", type=Path, required=True)
 parser.add_argument("--resume-from", type=int, default=0, help="Resume at a completed 120-second boundary")
 parser.add_argument("--threads", type=int, default=2)
 parser.add_argument("--beam-size", type=int, default=3)
+parser.add_argument("--only-chunks", type=int, nargs="+", help="Use these 120-second chunk offsets")
 args = parser.parse_args()
 if not args.source.is_file():
     parser.error(f"Source video not found: {args.source}")
@@ -79,6 +80,10 @@ with partial.open("w", encoding="utf-8", buffering=1) as draft:
     for offset, samples in audio_chunks(args.source):
         if offset < args.resume_from:
             continue
+        if args.only_chunks and offset not in args.only_chunks:
+            if offset > max(args.only_chunks):
+                break
+            continue
         duration = offset + samples.size / SAMPLE_RATE
         segments, _ = model.transcribe(
             samples,
@@ -108,6 +113,7 @@ payload = {
     "model": Path(args.model).name,
     "language": "fa",
     "duration": round(duration, 3),
+    "chunk_offsets": args.only_chunks,
     "segments": rows,
 }
 (args.out / "transcript.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
