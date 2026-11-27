@@ -48,7 +48,7 @@ jobs:
           if [ "$FOCUSED" = true ]; then
             mv transcript.json focus-transcript.json
             mv transcript.raw.fa.md focus-transcript.raw.fa.md
-            gh release upload source-nami-interview focus-transcript.json focus-transcript.raw.fa.md --clobber
+            gh release upload source-nami-interview focus-transcript.json focus-transcript.raw.fa.md --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release upload source-nami-interview transcript.json transcript.raw.fa.md --clobber
+            gh release upload source-nami-interview transcript.json transcript.raw.fa.md --repo "$GITHUB_REPOSITORY" --clobber
           fi
